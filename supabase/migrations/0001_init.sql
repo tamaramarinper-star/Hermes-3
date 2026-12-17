@@ -29,7 +29,6 @@ create table public.tenants (
   status                   public.tenant_status not null default 'active',
   phone_e164               text,
   timezone                 text not null default 'Europe/Madrid',
-  whatsapp_phone_number_id text unique,
   google_review_url        text,
   stripe_customer_id       text unique,
   created_at               timestamptz not null default now()
@@ -139,22 +138,6 @@ create table public.reviews (
 create index reviews_tenant_idx on public.reviews (tenant_id, created_at desc);
 
 -- ------------------------------------------------------------
--- WHATSAPP
--- ------------------------------------------------------------
-create table public.whatsapp_messages (
-  id           uuid primary key default gen_random_uuid(),
-  tenant_id    uuid not null references public.tenants (id) on delete cascade,
-  wa_message_id text unique,
-  direction    text not null check (direction in ('in', 'out')),
-  from_phone   text,
-  to_phone     text,
-  type         text not null default 'text',
-  body         text,
-  received_at  timestamptz not null default now()
-);
-create index whatsapp_messages_tenant_idx on public.whatsapp_messages (tenant_id, received_at desc);
-
--- ------------------------------------------------------------
 -- B2B: LEADS, ENLACES ÚNICOS, EVENTOS Y PLANTILLAS
 -- ------------------------------------------------------------
 create table public.leads (
@@ -217,7 +200,6 @@ alter table public.services          enable row level security;
 alter table public.customers         enable row level security;
 alter table public.appointments      enable row level security;
 alter table public.reviews           enable row level security;
-alter table public.whatsapp_messages enable row level security;
 alter table public.leads             enable row level security;
 alter table public.demo_pages        enable row level security;
 alter table public.lead_events       enable row level security;
@@ -253,9 +235,6 @@ create policy appointments_all on public.appointments for all
 create policy reviews_all on public.reviews for all
   using (tenant_id = public.current_tenant_id() or public.is_super_admin())
   with check (tenant_id = public.current_tenant_id());
-
-create policy whatsapp_messages_select on public.whatsapp_messages for select
-  using (tenant_id = public.current_tenant_id() or public.is_super_admin());
 
 -- B2B: cada comercial ve sus leads; super_admin ve todos. Los negocios cliente no ven nada de esto.
 create policy leads_all on public.leads for all

@@ -3,7 +3,7 @@
 Hermes 3 es un SaaS multi-tenant (Next.js 15 App Router + TypeScript + Supabase) que se instala como app en móvil y PC.
 Tiene tres pilares:
 
-1. **Portal de negocios**: recepcionista de citas por WhatsApp con IA, embudo de reseñas y suscripción con 30 días de prueba gratis.
+1. **Portal de negocios**: gestión de citas, recordatorios por WhatsApp con enlace nativo (se abre la app del móvil y la persona confirma el envío), embudo de reseñas y suscripción con 30 días de prueba gratis.
 2. **Buscador B2B + CRM ligero**: prospección por zonas, enlace único `/demo/[slug]` y contacto con enlaces nativos (WhatsApp, SMS, correo, llamada).
 3. **Panel de superadministrador**: KPIs, gestión de tenants, plantillas y configuración global.
 
@@ -17,7 +17,7 @@ Leyenda: ✅ implementado · 🔜 diseñado, se construye en las fases del plan 
 | Envoltorios nativos (opcional) | Capacitor (iOS/Android), Electron (PC) | ✅ base |
 | Auth y datos | Supabase Auth + PostgreSQL con RLS | ✅ esquema |
 | Cobros | Stripe Billing (trial 30 días sin tarjeta) | ✅ alta + webhook |
-| Mensajería | WhatsApp Cloud API (Meta) | ✅ webhook · 🔜 IA |
+| Mensajería | Enlaces nativos del móvil (WhatsApp, SMS, correo, llamada); sin API de Meta | ✅ |
 | Prospección | Google Places API (New) | ✅ |
 | Hosting | Vercel | ✅ |
 
@@ -26,7 +26,7 @@ Leyenda: ✅ implementado · 🔜 diseñado, se construye en las fases del plan 
 ```
 src/app            páginas y route handlers (App Router)
 src/components     UI (brand, ui, demo, crm, pwa)
-src/lib            demo, outreach, stripe, supabase, whatsapp, b2b
+src/lib            demo, outreach, stripe, supabase, b2b
 supabase/migrations  esquema SQL + RLS
 ```
 
@@ -46,18 +46,18 @@ supabase/migrations  esquema SQL + RLS
 ## 4. API
 
 `/api/onboarding`, `/api/demo/activate`, `/api/demo/track`, `/api/billing/portal`, `/api/stripe/webhook`,
-`/api/whatsapp/webhook`, `/api/b2b/places`, `/api/b2b/leads`, `/api/b2b/leads/[id]/outreach`.
+`/api/b2b/places`, `/api/b2b/leads`, `/api/b2b/leads/[id]/outreach`.
 
 ## 5. Modelo de datos
 
 `tenants`, `users`, `subscriptions`, `services`, `customers`, `appointments` (con exclusión de solapes),
-`reviews`, `whatsapp_messages`, `leads`, `demo_pages`, `lead_events`, `message_templates`. Detalle en `0001_init.sql`.
+`reviews`, `leads`, `demo_pages`, `lead_events`, `message_templates`. Detalle en `0001_init.sql`.
 
 ## 6. Seguridad
 
 - **RLS en todas las tablas**: cada negocio solo ve sus datos; los comerciales solo sus leads; `super_admin` ve todo.
-- Las claves `service_role` y los secretos de Stripe/Meta solo se usan en servidor (`server-only`).
-- Webhooks verificados: firma de Stripe y `X-Hub-Signature-256` de Meta.
+- Las claves `service_role` y los secretos de Stripe solo se usan en servidor (`server-only`).
+- Webhook de Stripe verificado con su firma.
 - Landings `/demo/[slug]` con slug aleatorio, caducidad (60 días) y `noindex`.
 - Cabeceras de seguridad globales (HSTS, `X-Frame-Options`, `nosniff`, `Permissions-Policy`).
 
@@ -73,17 +73,17 @@ supabase/migrations  esquema SQL + RLS
 `/demo/[slug]` → formulario con consentimiento → `/registro` (pre-rellenado) → `/api/onboarding` crea tenant + admin + cliente
 de Stripe → Stripe Checkout con `trial_period_days: 30` y `payment_method_collection: if_required` → webhook sincroniza `subscriptions`.
 
-## 9. Recepcionista con IA (WhatsApp)
+## 9. WhatsApp con enlaces nativos
 
-El webhook guarda cada mensaje entrante por tenant (`whatsapp_phone_number_id`). 🔜 El motor de respuesta consulta servicios y
-disponibilidad, propone huecos, reserva sin solapes y programa recordatorios y la petición de reseña tras la cita (5★ → Google,
-1–3★ → aviso privado al negocio).
+No se usa la API de WhatsApp Business de Meta. Cada aviso (recordatorio de cita, petición de reseña, primer contacto B2B) se prepara
+como un mensaje con texto ya redactado y un enlace `wa.me`: al pulsarlo se abre WhatsApp en el móvil de la persona y es ella quien
+pulsa Enviar. Consecuencia: no hay respuestas automáticas ni envíos sin intervención humana.
 
 ## 10. Plan por fases
 
 1. ✅ Esqueleto, PWA, landing de demo, ficha B2B, esquema SQL, alta + Stripe.
 2. 🔜 Portal del negocio: agenda, servicios, clientes, ajustes.
-3. 🔜 Respuesta con IA por WhatsApp y recordatorios.
+3. 🔜 Recordatorios y petición de reseña con enlace nativo de WhatsApp.
 4. 🔜 Reseñas automáticas y sincronización con Google Calendar.
 5. 🔜 Buscador B2B completo, listas y embudo.
 6. 🔜 Panel de superadministrador.

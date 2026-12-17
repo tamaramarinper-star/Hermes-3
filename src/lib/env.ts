@@ -10,9 +10,6 @@ export const hasSupabaseAdmin = () => hasSupabase() && Boolean(process.env.SUPAB
 
 export const hasStripe = () => Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID);
 
-export const hasWhatsApp = () =>
-  Boolean(process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_ACCESS_TOKEN);
-
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Falta la variable de entorno ${name}`);

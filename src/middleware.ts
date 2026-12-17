@@ -29,6 +29,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|icons/|brand-logo|manifest.webmanifest|sw.js|offline.html|api/stripe/webhook|api/whatsapp/webhook).*)",
+    "/((?!_next/static|_next/image|icons/|brand-logo|manifest.webmanifest|sw.js|offline.html|api/stripe/webhook).*)",
   ],
 };
