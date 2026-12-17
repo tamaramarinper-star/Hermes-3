@@ -1,17 +1,7 @@
 import "server-only";
 import { requireEnv } from "@/lib/env";
-
-export type Place = {
-  placeId: string;
-  name: string;
-  address: string | null;
-  phone: string | null;
-  website: string | null;
-  rating: number | null;
-  reviewsCount: number | null;
-  lat: number | null;
-  lng: number | null;
-};
+import { toE164 } from "@/lib/outreach/phone";
+import type { FoundPlace } from "@/lib/b2b/types";
 
 type RawPlace = {
   id: string;
@@ -35,8 +25,12 @@ const FIELDS = [
   "places.location",
 ].join(",");
 
-/** Busca negocios por texto y zona con Google Places API (New). Ej.: "peluquerías Ruzafa Valencia". */
-export async function searchPlaces(query: string, maxResults = 20): Promise<Place[]> {
+/** "Calle de Sueca, 12, 46006 València, España" -> "València" */
+const cityFrom = (address?: string) => address?.match(/\b\d{5}\s+([^,]+)/)?.[1]?.trim() ?? null;
+
+/** Busca negocios con Google Places API (New). Vale un negocio ("peluquerías Ruzafa Valencia")
+ *  o una calle ("Calle Sueca 12 Valencia"). */
+export async function searchPlaces(query: string, maxResults = 20): Promise<FoundPlace[]> {
   const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
     headers: {
@@ -53,7 +47,9 @@ export async function searchPlaces(query: string, maxResults = 20): Promise<Plac
     placeId: p.id,
     name: p.displayName?.text ?? "",
     address: p.formattedAddress ?? null,
+    city: cityFrom(p.formattedAddress),
     phone: p.internationalPhoneNumber ?? null,
+    phoneE164: p.internationalPhoneNumber ? toE164(p.internationalPhoneNumber) : null,
     website: p.websiteUri ?? null,
     rating: p.rating ?? null,
     reviewsCount: p.userRatingCount ?? null,

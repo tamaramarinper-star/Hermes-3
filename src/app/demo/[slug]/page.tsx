@@ -12,11 +12,14 @@ import { sectorChat } from "@/lib/demo/sector-copy";
 
 export const dynamic = "force-dynamic"; // siempre datos frescos (textos y parámetros editables)
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ d?: string }>;
+};
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const demo = await getDemo(slug);
+  const demo = await getDemo(slug, (await searchParams).d);
   if (!demo) return { title: "Demo no disponible", robots: { index: false, follow: false } };
   return {
     title: `${demo.lead.businessName}: tu recepcionista con IA`,
@@ -43,9 +46,9 @@ const INCLUDES = [
   { title: "Configurado a tu medida", text: "Tu tono, tus servicios, duraciones y tarifas. Lo dejamos listo contigo." },
 ];
 
-export default async function DemoPage({ params }: Props) {
+export default async function DemoPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const demo = await getDemo(slug);
+  const demo = await getDemo(slug, (await searchParams).d);
   if (!demo) notFound();
 
   const { lead } = demo;

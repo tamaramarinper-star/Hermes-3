@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 /** Rutas públicas dentro de zonas protegidas (previsualizaciones sin base de datos). */
-const PUBLIC_EXCEPTIONS = ["/b2b/ejemplo"];
+const PUBLIC_EXCEPTIONS = ["/b2b/ejemplo", "/b2b/buscar", "/b2b/leads"]; // buscar se protege con código; leads vive en el dispositivo
 const PROTECTED_PREFIXES = ["/app", "/b2b", "/admin"];
 
 export async function middleware(request: NextRequest) {

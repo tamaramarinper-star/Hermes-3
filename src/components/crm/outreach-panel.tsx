@@ -20,7 +20,13 @@ export type PanelLead = {
   demo_url: string;
 };
 
-type Props = { lead: PanelLead; templates: PanelTemplate[]; senderName: string };
+type Props = {
+  lead: PanelLead;
+  templates: PanelTemplate[];
+  senderName: string;
+  /** Si se pasa, el contacto se registra aquí (leads guardados en el dispositivo) en vez de en el servidor. */
+  onLog?: (channel: string, templateId: string | null) => void;
+};
 
 const BUTTONS: { channel: Channel | "call"; label: string; aria: string; icon: typeof Mail; tone: string }[] = [
   { channel: "whatsapp", label: "WhatsApp", aria: "WhatsApp a", icon: MessageCircle, tone: "bg-[#25D366] text-white" },
@@ -29,7 +35,7 @@ const BUTTONS: { channel: Channel | "call"; label: string; aria: string; icon: t
   { channel: "call", label: "Llamar", aria: "Llamar a", icon: Phone, tone: "bg-emerald-600 text-white" },
 ];
 
-export function OutreachPanel({ lead, templates, senderName }: Props) {
+export function OutreachPanel({ lead, templates, senderName, onLog }: Props) {
   const [open, setOpen] = useState<Channel | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -78,6 +84,10 @@ export function OutreachPanel({ lead, templates, senderName }: Props) {
   }
 
   async function log(channel: string, template: string | null) {
+    if (onLog) {
+      onLog(channel, template);
+      return;
+    }
     try {
       await fetch(`/api/b2b/leads/${lead.id}/outreach`, {
         method: "POST",

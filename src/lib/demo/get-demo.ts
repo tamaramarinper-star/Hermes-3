@@ -1,6 +1,7 @@
 import { hasSupabaseAdmin } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidSlug } from "@/lib/demo/slug";
+import { PORTABLE_SLUG, decodePortable } from "@/lib/demo/portable";
 
 export type DemoData = {
   slug: string;
@@ -23,8 +24,10 @@ const EXAMPLE: DemoData = {
   defaultContact: "+34600112233",
 };
 
-export async function getDemo(slug: string): Promise<DemoData | null> {
+/** `portable` = parámetro ?d= de los enlaces /demo/p (datos del negocio dentro de la URL, sin base de datos). */
+export async function getDemo(slug: string, portable?: string): Promise<DemoData | null> {
   if (slug === "ejemplo") return EXAMPLE;
+  if (slug === PORTABLE_SLUG) return decodePortable(portable);
   if (!isValidSlug(slug) || !hasSupabaseAdmin()) return null;
 
   const supabase = createAdminClient();
