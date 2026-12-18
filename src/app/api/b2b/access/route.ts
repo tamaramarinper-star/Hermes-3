@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ACCESS_COOKIE, accessToken, codeMatches, hasB2bAccess } from "@/lib/b2b/access";
+import { hasSupabase } from "@/lib/env";
+import { requireRole } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
 /** ¿Está configurado el código y tiene esta persona acceso? */
 export async function GET() {
   const configured = Boolean(process.env.B2B_ACCESS_CODE);
-  return NextResponse.json({ configured, ok: await hasB2bAccess() });
+  // db: la persona ha entrado como administradora, así que los leads van a la base de datos (no al dispositivo)
+  const db = hasSupabase() && Boolean(await requireRole(["super_admin"]));
+  return NextResponse.json({ configured, ok: db || (await hasB2bAccess()), db });
 }
 
 const schema = z.object({ code: z.string().min(1).max(200) });

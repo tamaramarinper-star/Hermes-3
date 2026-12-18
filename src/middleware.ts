@@ -20,7 +20,7 @@ export async function middleware(request: NextRequest) {
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/registro";
+    url.pathname = "/login";
     url.search = "";
     return NextResponse.redirect(url);
   }

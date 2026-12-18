@@ -17,7 +17,7 @@ export default function Home() {
         <Link href="/b2b/ejemplo" className={buttonVariants({ variant: "ghost", size: "lg" })}>Ver ficha de lead B2B de ejemplo</Link>
       </div>
       <InstallPrompt />
-      <Link href="/b2b/buscar" className="text-sm font-medium text-ink-muted underline">Buscador de negocios (B2B)</Link>
+      <div className="flex gap-4"><Link href="/login" className="text-sm font-semibold text-brand-indigo underline">Acceder</Link><Link href="/b2b/buscar" className="text-sm font-medium text-ink-muted underline">Buscador de negocios (B2B)</Link></div>
     </main>
   );
 }

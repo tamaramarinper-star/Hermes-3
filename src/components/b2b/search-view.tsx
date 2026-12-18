@@ -45,13 +45,25 @@ export function SearchView() {
   const recognition = useRef<Recognition | null>(null);
 
   const { leads } = useLeads();
-  const saved = new Set(leads.map((l) => l.placeId));
+  // db: entró como administradora -> los leads van a la base de datos y se ven en /admin/leads
+  const [db, setDb] = useState(false);
+  const [dbSaved, setDbSaved] = useState<Set<string>>(new Set());
+  const saved = db ? dbSaved : new Set(leads.map((l) => l.placeId));
 
   useEffect(() => {
     setCanSpeak(getRecognition() !== null);
     fetch("/api/b2b/access")
-      .then((r) => r.json() as Promise<{ configured: boolean; ok: boolean }>)
-      .then(({ configured, ok }) => setAccess(!configured && !ok ? "unconfigured" : ok ? "open" : "locked"))
+      .then((r) => r.json() as Promise<{ configured: boolean; ok: boolean; db?: boolean }>)
+      .then(({ configured, ok, db: isDb }) => {
+        setAccess(!configured && !ok ? "unconfigured" : ok ? "open" : "locked");
+        if (isDb) {
+          setDb(true);
+          fetch("/api/admin/leads")
+            .then((r) => (r.ok ? (r.json() as Promise<{ placeIds: string[] }>) : null))
+            .then((d) => d && setDbSaved(new Set(d.placeIds)))
+            .catch(() => undefined);
+        }
+      })
       .catch(() => setAccess("locked"));
   }, []);
 
@@ -99,8 +111,26 @@ export function SearchView() {
     }
   }
 
-  function save(places: FoundPlace[]) {
-    const added = addLeadsFromPlaces(places, lastQuery);
+  async function save(places: FoundPlace[]) {
+    let added: number;
+    if (db) {
+      const res = await fetch("/api/admin/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: lastQuery, places }),
+      }).catch(() => null);
+      if (!res || !res.ok) {
+        setNotice(null);
+        setError("No se pudo guardar en la base de datos. Comprueba que las tablas estén creadas.");
+        return;
+      }
+      const data = (await res.json()) as { added: number; placeIds: string[] };
+      setDbSaved((prev) => new Set([...prev, ...data.placeIds]));
+      added = data.added;
+    } else {
+      added = addLeadsFromPlaces(places, lastQuery);
+    }
+    setError(null);
     setNotice(
       added === 0
         ? "Ya estaban guardados como leads."
@@ -146,8 +176,8 @@ export function SearchView() {
             <ArrowLeft className="h-5 w-5" />
             <Logo size={26} />
           </Link>
-          <Link href="/b2b/leads" className="rounded-xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand-indigo">
-            Mis leads{leads.length > 0 && ` (${leads.length})`}
+          <Link href={db ? "/admin/leads" : "/b2b/leads"} className="rounded-xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand-indigo">
+            Mis leads{!db && leads.length > 0 && ` (${leads.length})`}
           </Link>
         </div>
       </header>
@@ -266,7 +296,7 @@ export function SearchView() {
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-ink-muted">{results.length} resultados</p>
                   <button
-                    onClick={() => save(unsaved)}
+                    onClick={() => void save(unsaved)}
                     disabled={unsaved.length === 0}
                     className="rounded-xl bg-brand-gradient px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
                   >
@@ -307,7 +337,7 @@ export function SearchView() {
                             {!p.phoneE164 && <p className="mt-1 text-xs text-amber-700">Sin teléfono en Google: no se podrá contactar por WhatsApp.</p>}
                           </div>
                           <button
-                            onClick={() => save([p])}
+                            onClick={() => void save([p])}
                             disabled={isSaved}
                             className={cn(
                               "flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold",

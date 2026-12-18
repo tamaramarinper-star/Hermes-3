@@ -18,3 +18,15 @@ npm test
 `/demo/ejemplo` y `/b2b/ejemplo` funcionan sin base de datos para previsualizar.
 
 > Este repositorio es una reconstrucción a partir de la app desplegada en Vercel (`hermes3-rouge.vercel.app`).
+
+## Puesta en marcha del panel (admin + clientes)
+
+1. En Vercel → proyecto → **Storage** → **Create Database** → **Supabase**, y conéctalo al proyecto (rellena las variables solas).
+2. En Supabase → **SQL Editor**, pega y ejecuta **`supabase/instalar.sql`** (crea todas las tablas y la seguridad).
+3. Abre `/setup` y crea la administradora con el código `B2B_ACCESS_CODE`. Solo funciona una vez.
+4. Entra en `/login`: la administradora va a `/admin` (leads, clientes, actividad, cobros) y cada negocio a `/app`
+   (contactos, citas, reseñas, ajustes). Los accesos de los clientes se crean desde `/admin/clientes`.
+
+Rutas: `/login` · `/setup` · `/admin/*` (solo `super_admin`) · `/app/*` (usuarios de un negocio).
+Cada negocio solo ve sus datos: lo garantiza la base de datos (RLS), no solo la interfaz.
+
